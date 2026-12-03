@@ -105,7 +105,10 @@
         "enabled_tools": [
           "drive",
           "schedule"
-        ]
+        ],
+        "schedule": {
+          "access_scope": "template"
+        }
       }
     },
     "stream": false,
@@ -152,7 +155,10 @@
         "enabled_tools": [
           "drive",
           "schedule"
-        ]
+        ],
+        "schedule": {
+          "access_scope": "template"
+        }
       }
     },
     "stream": false,
@@ -223,7 +229,10 @@
         "enabled_tools": [
           "drive",
           "schedule"
-        ]
+        ],
+        "schedule": {
+          "access_scope": "template"
+        }
       }
     },
     "stream": false,

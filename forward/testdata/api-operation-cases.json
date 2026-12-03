@@ -902,7 +902,10 @@
             "enabled_tools": [
               "drive",
               "schedule"
-            ]
+            ],
+            "schedule": {
+              "access_scope": "template"
+            }
           }
         }
       }
@@ -4670,7 +4673,10 @@
             "enabled_tools": [
               "drive",
               "schedule"
-            ]
+            ],
+            "schedule": {
+              "access_scope": "template"
+            }
           }
         }
       }

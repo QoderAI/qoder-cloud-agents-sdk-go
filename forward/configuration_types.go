@@ -653,9 +653,11 @@ func (r SessionEventParam) MarshalJSON() ([]byte, error) {
 func (r *SessionEventParam) UnmarshalJSON(data []byte) error { return apijson.UnmarshalRoot(data, r) }
 
 type ManagedToolConfig struct {
-	EnabledTools []string `json:"enabled_tools"`
+	EnabledTools []string                  `json:"enabled_tools"`
+	Schedule     ManagedToolScheduleConfig `json:"schedule" api:"nullable"`
 	JSON         struct {
 		EnabledTools respjson.Field
+		Schedule     respjson.Field
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
@@ -668,15 +670,53 @@ func (r *ManagedToolConfig) UnmarshalJSON(data []byte) error { return apijson.Un
 // tools you want to keep. An empty list disables all managed tools.
 type ManagedToolConfigParam struct {
 	EnabledTools []string `json:"enabled_tools" api:"required"`
-	paramObj
+	// Omit on update to preserve the Schedule scope; null restores identity scope.
+	Schedule ManagedToolScheduleConfigParam `json:"schedule,omitzero" api:"nullable"`
+	configParamObj
 }
 
 func (r ManagedToolConfigParam) MarshalJSON() ([]byte, error) {
 	type shadow ManagedToolConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return marshalConfigParam(r, (*shadow)(&r))
 }
+func (r *ManagedToolConfigParam) UnmarshalAPIJSON(data []byte) error { return r.UnmarshalJSON(data) }
 func (r *ManagedToolConfigParam) UnmarshalJSON(data []byte) error {
+	return unmarshalObjectParam[ManagedToolConfigParam](data, r)
+}
+
+// ManagedToolScheduleConfig describes the scope of Session Schedule management tools.
+type ManagedToolScheduleConfig struct {
+	AccessScope string `json:"access_scope"`
+	JSON        struct {
+		AccessScope respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+func (r ManagedToolScheduleConfig) RawJSON() string { return r.JSON.raw }
+func (r *ManagedToolScheduleConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// ManagedToolScheduleConfigParam configures Session Schedule management tools,
+// not access to the public Schedule API.
+type ManagedToolScheduleConfigParam struct {
+	// identity (default) permits all Schedules under the same Identity;
+	// template restricts management to Schedules created by the current Template.
+	AccessScope param.Opt[string] `json:"access_scope,omitzero"`
+	configParamObj
+}
+
+func (r ManagedToolScheduleConfigParam) MarshalJSON() ([]byte, error) {
+	type shadow ManagedToolScheduleConfigParam
+	return marshalConfigParam(r, (*shadow)(&r))
+}
+func (r *ManagedToolScheduleConfigParam) UnmarshalAPIJSON(data []byte) error {
+	return r.UnmarshalJSON(data)
+}
+func (r *ManagedToolScheduleConfigParam) UnmarshalJSON(data []byte) error {
+	return unmarshalObjectParam[ManagedToolScheduleConfigParam](data, r)
 }
 
 // IdentityToolsUnionParam overrides individual tools or replaces the complete tools array.
