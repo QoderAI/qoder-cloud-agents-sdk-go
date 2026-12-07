@@ -35,10 +35,10 @@ The SDK ships two clients that share authentication, transport, retries, error h
 ## Installation
 
 ```sh
-go get github.com/QoderAI/qoder-cloud-agents-sdk-go@latest
+go get github.com/QoderAI/qoder-cloud-agents-sdk-go@v0.7.0
 ```
 
-This resolves the latest published version, not an unreleased checkout. This SDK is pre-1.0: for an explicit upgrade, choose a published tag from [Releases](https://github.com/QoderAI/qoder-cloud-agents-sdk-go/releases) and replace `@latest` with that tag. Keep the resolved version pinned in `go.mod` and `go.sum`.
+This SDK is pre-1.0, so pin a version explicitly and keep the version your build resolved in `go.mod` and `go.sum`.
 
 ## Requirements
 

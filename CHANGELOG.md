@@ -5,19 +5,13 @@ existing `0.1.0` release; earlier development prereleases are not listed.
 
 ## [Unreleased]
 
-## [0.17.0]
-
 ### Added
 
 - Add typed Forward Template `managed_tool_config.schedule.access_scope` request and response configuration. `identity` (the default) permits Schedule management under the same Identity; `template` restricts Session Schedule tools to Schedules created by the current Template. This setting does not restrict the public Schedule API.
 
 ### Fixed
 
-- Preserve unknown fields, explicit nulls, authored empty objects and malformed Schedule configuration members when decoding Template managed tool parameters. Typed edits replace retained raw values, while explicit caller overrides retain precedence.
-
-### Changed
-
-- Replace the outdated installation version with latest-published-version discovery and guidance for pinning a published tag.
+- Preserve unknown fields, explicit nulls, authored empty objects and malformed Schedule configuration members when decoding Template managed tool parameters. Top-level `managed_tool_config` and nested `schedule` nulls remain detectable with `param.IsNull`; resetting either field to its zero value omits it. Typed edits replace retained raw values, while explicit caller overrides retain precedence.
 
 ### Migration
 

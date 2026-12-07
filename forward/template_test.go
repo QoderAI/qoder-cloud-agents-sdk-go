@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/QoderAI/qoder-cloud-agents-sdk-go/convention/apijson"
 	"github.com/QoderAI/qoder-cloud-agents-sdk-go/convention/param"
 	forward "github.com/QoderAI/qoder-cloud-agents-sdk-go/forward"
 )
@@ -88,8 +89,8 @@ func TestTemplateAPIContracts(t *testing.T) {
 	})
 }
 
-func TestTemplateScheduleScopeAPIContracts(test *testing.T) {
-	for _, testCase := range []struct {
+func TestTemplateScheduleScopeAPIContracts(t *testing.T) {
+	for _, tc := range []struct {
 		name   string
 		config forward.ManagedToolConfigParam
 		want   string
@@ -104,27 +105,27 @@ func TestTemplateScheduleScopeAPIContracts(test *testing.T) {
 		{"empty_config", param.Override[forward.ManagedToolConfigParam](map[string]any{}), `{}`},
 	} {
 		for _, operationName := range []string{"create", "update"} {
-			test.Run(operationName+"/"+testCase.name, func(test *testing.T) {
-				client := testClient(func(request *http.Request) (*http.Response, error) {
+			t.Run(operationName+"/"+tc.name, func(t *testing.T) {
+				client := testClient(func(r *http.Request) (*http.Response, error) {
 					wantPath := "/api/v1/forward/templates"
 					if operationName == "update" {
 						wantPath += "/tmpl_scope"
 					}
-					if request.Method != http.MethodPost || request.URL.Path != wantPath {
-						test.Fatalf("unexpected request: %s %s", request.Method, request.URL)
+					if r.Method != http.MethodPost || r.URL.Path != wantPath {
+						t.Fatalf("unexpected request: %s %s", r.Method, r.URL)
 					}
 					var body map[string]json.RawMessage
-					if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
-						test.Fatal(err)
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						t.Fatal(err)
 					}
-					if testCase.want == "" {
+					if tc.want == "" {
 						if _, present := body["managed_tool_config"]; present {
-							test.Fatal("omitted managed_tool_config was sent")
+							t.Fatal("omitted managed_tool_config was sent")
 						}
 					} else {
-						assertTemplateScheduleJSON(test, body["managed_tool_config"], testCase.want)
+						assertTemplateScheduleJSON(t, body["managed_tool_config"], tc.want)
 					}
-					return reply(request, 200, `{"id":"tmpl_scope","managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"template"}}}`), nil
+					return reply(r, 200, `{"id":"tmpl_scope","managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"template"}}}`), nil
 				})
 				var result *forward.Template
 				var err error
@@ -133,24 +134,24 @@ func TestTemplateScheduleScopeAPIContracts(test *testing.T) {
 						Name:              "scope-test",
 						Model:             forward.ModelConfigUnionParam{OfString: forward.String("ultimate")},
 						EnvironmentID:     "env_scope",
-						ManagedToolConfig: testCase.config,
+						ManagedToolConfig: tc.config,
 					})
 				} else {
-					result, err = client.Templates.Update(context.Background(), "tmpl_scope", forward.TemplateUpdateParams{ManagedToolConfig: testCase.config})
+					result, err = client.Templates.Update(context.Background(), "tmpl_scope", forward.TemplateUpdateParams{ManagedToolConfig: tc.config})
 				}
 				if err != nil {
-					test.Fatal(err)
+					t.Fatal(err)
 				}
 				if result.ManagedToolConfig.Schedule.AccessScope != "template" || !result.ManagedToolConfig.JSON.Schedule.Valid() || !result.ManagedToolConfig.Schedule.JSON.AccessScope.Valid() {
-					test.Fatalf("scope response lost: %+v", result.ManagedToolConfig)
+					t.Fatalf("scope response lost: %+v", result.ManagedToolConfig)
 				}
 			})
 		}
 	}
 }
 
-func TestTemplateScheduleScopeResponses(test *testing.T) {
-	for _, testCase := range []struct {
+func TestTemplateScheduleScopeResponses(t *testing.T) {
+	for _, tc := range []struct {
 		name      string
 		config    string
 		wantScope string
@@ -162,33 +163,36 @@ func TestTemplateScheduleScopeResponses(test *testing.T) {
 		{"template", `{"enabled_tools":["schedule"],"schedule":{"access_scope":"template","future":17},"future_config":true}`, "template", `{"access_scope":"template","future":17}`},
 		{"future_scope", `{"enabled_tools":["schedule"],"schedule":{"access_scope":"future"}}`, "future", `{"access_scope":"future"}`},
 	} {
-		test.Run(testCase.name, func(test *testing.T) {
-			client := testClient(func(request *http.Request) (*http.Response, error) {
-				if request.Method != http.MethodGet || request.URL.Path != "/api/v1/forward/templates/tmpl_scope" {
-					test.Fatalf("unexpected request: %s %s", request.Method, request.URL)
+		t.Run(tc.name, func(t *testing.T) {
+			client := testClient(func(r *http.Request) (*http.Response, error) {
+				if r.Method != http.MethodGet || r.URL.Path != "/api/v1/forward/templates/tmpl_scope" {
+					t.Fatalf("unexpected request: %s %s", r.Method, r.URL)
 				}
-				return reply(request, 200, `{"id":"tmpl_scope","managed_tool_config":`+testCase.config+`}`), nil
+				return reply(r, 200, `{"id":"tmpl_scope","managed_tool_config":`+tc.config+`}`), nil
 			})
 			result, err := client.Templates.Get(context.Background(), "tmpl_scope")
 			if err != nil {
-				test.Fatal(err)
+				t.Fatal(err)
 			}
 			config := result.ManagedToolConfig
-			if config.Schedule.AccessScope != testCase.wantScope || config.JSON.Schedule.Raw() != testCase.wantRaw || config.RawJSON() != testCase.config {
-				test.Fatalf("scope response lost: %+v", config)
+			if config.Schedule.AccessScope != tc.wantScope || config.JSON.Schedule.Raw() != tc.wantRaw || config.RawJSON() != tc.config {
+				t.Fatalf("scope response lost: %+v", config)
 			}
-			if testCase.wantScope != "" && (!config.JSON.Schedule.Valid() || !config.Schedule.JSON.AccessScope.Valid() || config.Schedule.RawJSON() != testCase.wantRaw) {
-				test.Fatal("scope presence or raw JSON lost")
+			if tc.wantScope != "" && (!config.JSON.Schedule.Valid() || !config.Schedule.JSON.AccessScope.Valid() || config.Schedule.RawJSON() != tc.wantRaw) {
+				t.Fatal("scope presence or raw JSON lost")
 			}
-			if testCase.name == "template" && (config.Schedule.JSON.ExtraFields["future"].Raw() != "17" || config.JSON.ExtraFields["future_config"].Raw() != "true") {
-				test.Fatal("unknown fields lost")
+			if tc.name == "template" && (config.Schedule.JSON.ExtraFields["future"].Raw() != "17" || config.JSON.ExtraFields["future_config"].Raw() != "true") {
+				t.Fatal("unknown fields lost")
 			}
 		})
 	}
 }
 
-func TestTemplateScheduleScopeParamRoundTrip(test *testing.T) {
+func TestTemplateScheduleScopeParamRoundTrip(t *testing.T) {
 	for _, raw := range []string{
+		`{}`,
+		`{"managed_tool_config":null}`,
+		`{"a2a":null,"managed_tool_config":null}`,
 		`{"managed_tool_config":{"enabled_tools":["schedule"]}}`,
 		`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":null}}`,
 		`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{}}}`,
@@ -196,90 +200,157 @@ func TestTemplateScheduleScopeParamRoundTrip(test *testing.T) {
 		`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":null}}}`,
 		`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":[]}}}`,
 		`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":false}}`,
+		`{"managed_tool_config":{"schedule":null}}`,
 		`{"managed_tool_config":{"schedule":{"access_scope":"template"}}}`,
 		`{"managed_tool_config":{}}`,
 	} {
-		test.Run(raw, func(test *testing.T) {
-			for _, params := range []any{&forward.TemplateNewParams{}, &forward.TemplateUpdateParams{}} {
-				if err := json.Unmarshal([]byte(raw), params); err != nil {
-					test.Fatal(err)
+		t.Run(raw, func(t *testing.T) {
+			var original map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(raw), &original); err != nil {
+				t.Fatal(err)
+			}
+			var fields map[string]json.RawMessage
+			if config, present := original["managed_tool_config"]; present {
+				if err := json.Unmarshal(config, &fields); err != nil {
+					t.Fatal(err)
 				}
-				encoded, err := json.Marshal(params)
-				if err != nil {
-					test.Fatal(err)
+			}
+			for _, decode := range []struct {
+				name      string
+				unmarshal func([]byte, any) error
+			}{
+				{"json", json.Unmarshal},
+				{"apijson", apijson.Unmarshal},
+			} {
+				for _, params := range []any{&forward.TemplateNewParams{}, &forward.TemplateUpdateParams{}} {
+					t.Run(decode.name+"/"+reflect.TypeOf(params).Elem().Name(), func(t *testing.T) {
+						if err := decode.unmarshal([]byte(raw), params); err != nil {
+							t.Fatal(err)
+						}
+						config := reflect.ValueOf(params).Elem().FieldByName("ManagedToolConfig").Interface().(forward.ManagedToolConfigParam)
+						if param.IsNull(config) != (string(original["managed_tool_config"]) == "null") {
+							t.Fatal("managed_tool_config null state lost")
+						}
+						if param.IsNull(config.Schedule) != (string(fields["schedule"]) == "null") {
+							t.Fatal("schedule null state lost")
+						}
+						if string(original["a2a"]) == "null" && !param.IsNull(reflect.ValueOf(params).Elem().FieldByName("A2A").Interface()) {
+							t.Fatal("a2a null state lost")
+						}
+						assertTemplateManagedToolConfigJSON(t, params, string(original["managed_tool_config"]))
+					})
 				}
-				var body map[string]json.RawMessage
-				if err := json.Unmarshal(encoded, &body); err != nil {
-					test.Fatal(err)
-				}
-				var original map[string]json.RawMessage
-				if err := json.Unmarshal([]byte(raw), &original); err != nil {
-					test.Fatal(err)
-				}
-				assertTemplateScheduleJSON(test, body["managed_tool_config"], string(original["managed_tool_config"]))
 			}
 		})
 	}
-	var params forward.TemplateUpdateParams
-	if err := json.Unmarshal([]byte(`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":null}}`), &params); err != nil {
-		test.Fatal(err)
-	}
-	params.ManagedToolConfig.Schedule = forward.ManagedToolScheduleConfigParam{AccessScope: forward.String("template")}
-	encoded, err := json.Marshal(params)
-	if err != nil {
-		test.Fatal(err)
-	}
-	assertTemplateScheduleJSON(test, encoded, `{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"template"}}}`)
-	if err := json.Unmarshal([]byte(`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"identity"}}}`), &params); err != nil {
-		test.Fatal(err)
-	}
-	encoded, err = json.Marshal(params)
-	if err != nil {
-		test.Fatal(err)
-	}
-	assertTemplateScheduleJSON(test, encoded, `{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"identity"}}}`)
-	params.ManagedToolConfig.SetExtraFields(map[string]any{"schedule": map[string]any{"access_scope": "template"}})
-	encoded, err = json.Marshal(params)
-	if err != nil {
-		test.Fatal(err)
-	}
-	assertTemplateScheduleJSON(test, encoded, `{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"template"}}}`)
 }
 
-func TestTemplateScheduleScopeServerValidation(test *testing.T) {
-	called := false
-	client := testClient(func(request *http.Request) (*http.Response, error) {
-		called = true
-		body, err := io.ReadAll(request.Body)
-		if err != nil {
-			test.Fatal(err)
+func TestTemplateScheduleScopeParamEdits(t *testing.T) {
+	for _, decode := range []struct {
+		name      string
+		unmarshal func([]byte, any) error
+	}{
+		{"json", json.Unmarshal},
+		{"apijson", apijson.Unmarshal},
+	} {
+		for _, params := range []any{&forward.TemplateNewParams{}, &forward.TemplateUpdateParams{}} {
+			t.Run(decode.name+"/"+reflect.TypeOf(params).Elem().Name(), func(t *testing.T) {
+				config := reflect.ValueOf(params).Elem().FieldByName("ManagedToolConfig").Addr().Interface().(*forward.ManagedToolConfigParam)
+				if err := decode.unmarshal([]byte(`{"managed_tool_config":null}`), params); err != nil {
+					t.Fatal(err)
+				}
+				if !param.IsNull(*config) {
+					t.Fatal("managed_tool_config null state lost")
+				}
+				*config = forward.ManagedToolConfigParam{}
+				assertTemplateManagedToolConfigJSON(t, params, "")
+				*config = forward.ManagedToolConfigParam{EnabledTools: []string{"schedule"}}
+				assertTemplateManagedToolConfigJSON(t, params, `{"enabled_tools":["schedule"]}`)
+				if err := decode.unmarshal([]byte(`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":null}}`), params); err != nil {
+					t.Fatal(err)
+				}
+				if !param.IsNull(config.Schedule) {
+					t.Fatal("schedule null state lost")
+				}
+				config.Schedule = forward.ManagedToolScheduleConfigParam{}
+				assertTemplateManagedToolConfigJSON(t, params, `{"enabled_tools":["schedule"]}`)
+				config.Schedule = forward.ManagedToolScheduleConfigParam{AccessScope: forward.String("template")}
+				assertTemplateManagedToolConfigJSON(t, params, `{"enabled_tools":["schedule"],"schedule":{"access_scope":"template"}}`)
+				if err := decode.unmarshal([]byte(`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":null}}`), params); err != nil {
+					t.Fatal(err)
+				}
+				if err := decode.unmarshal([]byte(`{"managed_tool_config":{"enabled_tools":["schedule"]}}`), params); err != nil {
+					t.Fatal(err)
+				}
+				if !param.IsOmitted(config.Schedule) {
+					t.Fatal("stale schedule null state retained")
+				}
+				assertTemplateManagedToolConfigJSON(t, params, `{"enabled_tools":["schedule"]}`)
+				if err := decode.unmarshal([]byte(`{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"identity"}}}`), params); err != nil {
+					t.Fatal(err)
+				}
+				assertTemplateManagedToolConfigJSON(t, params, `{"enabled_tools":["schedule"],"schedule":{"access_scope":"identity"}}`)
+				config.SetExtraFields(map[string]any{"schedule": map[string]any{"access_scope": "template"}})
+				assertTemplateManagedToolConfigJSON(t, params, `{"enabled_tools":["schedule"],"schedule":{"access_scope":"template"}}`)
+			})
 		}
-		assertTemplateScheduleJSON(test, body, `{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"invalid"}}}`)
-		return reply(request, 400, `{"code":"invalid_access_scope","message":"invalid access_scope"}`), nil
+	}
+}
+
+func TestTemplateScheduleScopeServerValidation(t *testing.T) {
+	called := false
+	const message = "managed_tool_config.schedule.access_scope must be identity or template"
+	client := testClient(func(r *http.Request) (*http.Response, error) {
+		called = true
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertTemplateScheduleJSON(t, body, `{"managed_tool_config":{"enabled_tools":["schedule"],"schedule":{"access_scope":"invalid"}}}`)
+		return reply(r, 400, `{"type":"error","error":{"type":"invalid_request_error","message":"`+message+`"}}`), nil
 	})
 	_, err := client.Templates.Update(context.Background(), "tmpl_scope", forward.TemplateUpdateParams{
 		ManagedToolConfig: forward.ManagedToolConfigParam{EnabledTools: []string{"schedule"}, Schedule: forward.ManagedToolScheduleConfigParam{AccessScope: forward.String("invalid")}},
 	})
 	var apiError *forward.Error
-	if !errors.As(err, &apiError) || apiError.StatusCode != 400 || apiError.Code != "invalid_access_scope" || apiError.RequestID != "req_contract" {
-		test.Fatalf("unexpected API error: %v", err)
+	if !errors.As(err, &apiError) || apiError.StatusCode != 400 || apiError.Type() != "invalid_request_error" || apiError.Code != "" || apiError.Message != message || apiError.RequestID != "req_contract" {
+		t.Fatalf("unexpected API error: %v", err)
 	}
 	if !called {
-		test.Fatal("scope validation must remain server-side")
+		t.Fatal("scope validation must remain server-side")
 	}
 }
 
-func assertTemplateScheduleJSON(test *testing.T, raw []byte, expected string) {
-	test.Helper()
+func assertTemplateManagedToolConfigJSON(t *testing.T, params any, expected string) {
+	t.Helper()
+	encoded, err := json.Marshal(params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &body); err != nil {
+		t.Fatal(err)
+	}
+	if expected == "" {
+		if _, present := body["managed_tool_config"]; present {
+			t.Fatal("omitted managed_tool_config was sent")
+		}
+		return
+	}
+	assertTemplateScheduleJSON(t, body["managed_tool_config"], expected)
+}
+
+func assertTemplateScheduleJSON(t *testing.T, raw []byte, expected string) {
+	t.Helper()
 	var actual, want any
 	if err := json.Unmarshal(raw, &actual); err != nil {
-		test.Fatal(err)
+		t.Fatal(err)
 	}
 	if err := json.Unmarshal([]byte(expected), &want); err != nil {
-		test.Fatal(err)
+		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(actual, want) {
-		test.Fatalf("got %s want %s", raw, expected)
+		t.Fatalf("got %s want %s", raw, expected)
 	}
 }
 

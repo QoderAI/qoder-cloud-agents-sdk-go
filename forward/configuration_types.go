@@ -681,7 +681,18 @@ func (r ManagedToolConfigParam) MarshalJSON() ([]byte, error) {
 }
 func (r *ManagedToolConfigParam) UnmarshalAPIJSON(data []byte) error { return r.UnmarshalJSON(data) }
 func (r *ManagedToolConfigParam) UnmarshalJSON(data []byte) error {
-	return unmarshalObjectParam[ManagedToolConfigParam](data, r)
+	if err := unmarshalObjectParam[ManagedToolConfigParam](data, r); err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	if raw, present := fields["schedule"]; present && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		r.Schedule = param.NullStruct[ManagedToolScheduleConfigParam]()
+		delete(r.rawFields, "schedule")
+	}
+	return nil
 }
 
 // ManagedToolScheduleConfig describes the scope of Session Schedule management tools.
