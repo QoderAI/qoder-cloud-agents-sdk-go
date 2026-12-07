@@ -5,6 +5,18 @@ existing `0.1.0` release; earlier development prereleases are not listed.
 
 ## [Unreleased]
 
+### Added
+
+- Add typed Forward Template `managed_tool_config.schedule.access_scope` request and response configuration. `identity` (the default) permits Schedule management under the same Identity; `template` restricts Session Schedule tools to Schedules created by the current Template. This setting does not restrict the public Schedule API.
+
+### Fixed
+
+- Preserve unknown fields, explicit nulls, authored empty objects and malformed Schedule configuration members when decoding Template managed tool parameters. Top-level `managed_tool_config` and nested `schedule` nulls remain detectable with `param.IsNull`; resetting either field to its zero value omits it. Typed edits replace retained raw values, while explicit caller overrides retain precedence.
+
+### Migration
+
+- Set `Schedule: forward.ManagedToolScheduleConfigParam{AccessScope: forward.String("template")}` inside `ManagedToolConfigParam`, alongside the complete `EnabledTools` list. On Template update, omit `Schedule` to preserve its configuration or use `param.NullStruct[forward.ManagedToolScheduleConfigParam]()` to restore default `identity` scope. Existing enabled-tool-only requests remain unchanged.
+
 ## [0.16.0]
 
 ### Added

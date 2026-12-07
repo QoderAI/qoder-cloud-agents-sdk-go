@@ -2,6 +2,7 @@ package forward
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -81,7 +82,8 @@ type TemplateNewParams struct {
 	A2A TemplateA2AConfigParam `json:"a2a,omitzero" api:"nullable"`
 	// Maximum tool-call rounds per Turn; must be positive. Omit or pass null to use the platform default.
 	MaxToolRounds param.Opt[int64] `json:"max_tool_rounds,omitzero" api:"nullable"`
-	// Replaces the complete managed tool list; use an empty list to disable all.
+	// Sets the complete enabled tool list and optional Schedule scope. An empty
+	// EnabledTools list disables all managed tools; omitted or null Schedule uses identity scope.
 	ManagedToolConfig ManagedToolConfigParam `json:"managed_tool_config,omitzero" api:"nullable"`
 	// Template name, 1-256 characters, unique per user.
 	Name string `json:"name" api:"required"`
@@ -133,7 +135,10 @@ func (r *TemplateNewParams) UnmarshalJSON(data []byte) error {
 	if err := apijson.UnmarshalRoot(data, r); err != nil {
 		return err
 	}
-	return unmarshalTemplateA2A(data, &r.A2A)
+	if err := unmarshalTemplateA2A(data, &r.A2A); err != nil {
+		return err
+	}
+	return unmarshalTemplateManagedToolConfig(data, &r.ManagedToolConfig)
 }
 
 // Get Template
@@ -169,7 +174,9 @@ type TemplateUpdateParams struct {
 	A2A TemplateA2AConfigParam `json:"a2a,omitzero" api:"nullable"`
 	// Maximum tool-call rounds per Turn; must be positive. Omit to preserve the limit; pass null to clear it.
 	MaxToolRounds param.Opt[int64] `json:"max_tool_rounds,omitzero" api:"nullable"`
-	// Replaces the complete managed tool list; use an empty list to disable all.
+	// Omit to preserve managed tool configuration. When supplied, include the complete
+	// EnabledTools list; an omitted or empty list disables all managed tools.
+	// Omit Schedule to preserve its scope; null Schedule restores identity scope.
 	ManagedToolConfig ManagedToolConfigParam `json:"managed_tool_config,omitzero" api:"nullable"`
 	// New Template name.
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -223,7 +230,21 @@ func (r *TemplateUpdateParams) UnmarshalJSON(data []byte) error {
 	if err := apijson.UnmarshalRoot(data, r); err != nil {
 		return err
 	}
-	return unmarshalTemplateA2A(data, &r.A2A)
+	if err := unmarshalTemplateA2A(data, &r.A2A); err != nil {
+		return err
+	}
+	return unmarshalTemplateManagedToolConfig(data, &r.ManagedToolConfig)
+}
+
+func unmarshalTemplateManagedToolConfig(data []byte, dst *ManagedToolConfigParam) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	if raw, present := fields["managed_tool_config"]; present {
+		return dst.UnmarshalJSON(raw)
+	}
+	return nil
 }
 
 // Archive Template

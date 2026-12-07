@@ -528,7 +528,15 @@ import "github.com/QoderAI/qoder-cloud-agents-sdk-go/forward"
   - [func \(r \*ManagedToolConfig\) UnmarshalJSON\(data \[\]byte\) error](<#ManagedToolConfig.UnmarshalJSON>)
 - [type ManagedToolConfigParam](<#ManagedToolConfigParam>)
   - [func \(r ManagedToolConfigParam\) MarshalJSON\(\) \(\[\]byte, error\)](<#ManagedToolConfigParam.MarshalJSON>)
+  - [func \(r \*ManagedToolConfigParam\) UnmarshalAPIJSON\(data \[\]byte\) error](<#ManagedToolConfigParam.UnmarshalAPIJSON>)
   - [func \(r \*ManagedToolConfigParam\) UnmarshalJSON\(data \[\]byte\) error](<#ManagedToolConfigParam.UnmarshalJSON>)
+- [type ManagedToolScheduleConfig](<#ManagedToolScheduleConfig>)
+  - [func \(r ManagedToolScheduleConfig\) RawJSON\(\) string](<#ManagedToolScheduleConfig.RawJSON>)
+  - [func \(r \*ManagedToolScheduleConfig\) UnmarshalJSON\(data \[\]byte\) error](<#ManagedToolScheduleConfig.UnmarshalJSON>)
+- [type ManagedToolScheduleConfigParam](<#ManagedToolScheduleConfigParam>)
+  - [func \(r ManagedToolScheduleConfigParam\) MarshalJSON\(\) \(\[\]byte, error\)](<#ManagedToolScheduleConfigParam.MarshalJSON>)
+  - [func \(r \*ManagedToolScheduleConfigParam\) UnmarshalAPIJSON\(data \[\]byte\) error](<#ManagedToolScheduleConfigParam.UnmarshalAPIJSON>)
+  - [func \(r \*ManagedToolScheduleConfigParam\) UnmarshalJSON\(data \[\]byte\) error](<#ManagedToolScheduleConfigParam.UnmarshalJSON>)
 - [type Memory](<#Memory>)
   - [func \(r Memory\) RawJSON\(\) string](<#Memory.RawJSON>)
   - [func \(r \*Memory\) UnmarshalJSON\(data \[\]byte\) error](<#Memory.UnmarshalJSON>)
@@ -7531,9 +7539,11 @@ func (r *ManagedCapabilityOverrideParam) UnmarshalJSON(data []byte) error
 
 ```go
 type ManagedToolConfig struct {
-    EnabledTools []string `json:"enabled_tools"`
+    EnabledTools []string                  `json:"enabled_tools"`
+    Schedule     ManagedToolScheduleConfig `json:"schedule" api:"nullable"`
     JSON         struct {
         EnabledTools respjson.Field
+        Schedule     respjson.Field
         ExtraFields  map[string]respjson.Field
         // contains filtered or unexported fields
     }   `json:"-"`
@@ -7566,6 +7576,8 @@ ManagedToolConfigParam replaces the complete enabled tool list. Include other to
 ```go
 type ManagedToolConfigParam struct {
     EnabledTools []string `json:"enabled_tools" api:"required"`
+    // Omit on update to preserve the Schedule scope; null restores identity scope.
+    Schedule ManagedToolScheduleConfigParam `json:"schedule,omitzero" api:"nullable"`
     // contains filtered or unexported fields
 }
 ```
@@ -7579,11 +7591,95 @@ func (r ManagedToolConfigParam) MarshalJSON() ([]byte, error)
 
 
 
+<a name="ManagedToolConfigParam.UnmarshalAPIJSON"></a>
+### func \(\*ManagedToolConfigParam\) [UnmarshalAPIJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+```go
+func (r *ManagedToolConfigParam) UnmarshalAPIJSON(data []byte) error
+```
+
+
+
 <a name="ManagedToolConfigParam.UnmarshalJSON"></a>
 ### func \(\*ManagedToolConfigParam\) [UnmarshalJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
 
 ```go
 func (r *ManagedToolConfigParam) UnmarshalJSON(data []byte) error
+```
+
+
+
+<a name="ManagedToolScheduleConfig"></a>
+## type [ManagedToolScheduleConfig](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+ManagedToolScheduleConfig describes the scope of Session Schedule management tools.
+
+```go
+type ManagedToolScheduleConfig struct {
+    AccessScope string `json:"access_scope"`
+    JSON        struct {
+        AccessScope respjson.Field
+        ExtraFields map[string]respjson.Field
+        // contains filtered or unexported fields
+    }   `json:"-"`
+}
+```
+
+<a name="ManagedToolScheduleConfig.RawJSON"></a>
+### func \(ManagedToolScheduleConfig\) [RawJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+```go
+func (r ManagedToolScheduleConfig) RawJSON() string
+```
+
+
+
+<a name="ManagedToolScheduleConfig.UnmarshalJSON"></a>
+### func \(\*ManagedToolScheduleConfig\) [UnmarshalJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+```go
+func (r *ManagedToolScheduleConfig) UnmarshalJSON(data []byte) error
+```
+
+
+
+<a name="ManagedToolScheduleConfigParam"></a>
+## type [ManagedToolScheduleConfigParam](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+ManagedToolScheduleConfigParam configures Session Schedule management tools, not access to the public Schedule API.
+
+```go
+type ManagedToolScheduleConfigParam struct {
+    // identity (default) permits all Schedules under the same Identity;
+    // template restricts management to Schedules created by the current Template.
+    AccessScope param.Opt[string] `json:"access_scope,omitzero"`
+    // contains filtered or unexported fields
+}
+```
+
+<a name="ManagedToolScheduleConfigParam.MarshalJSON"></a>
+### func \(ManagedToolScheduleConfigParam\) [MarshalJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+```go
+func (r ManagedToolScheduleConfigParam) MarshalJSON() ([]byte, error)
+```
+
+
+
+<a name="ManagedToolScheduleConfigParam.UnmarshalAPIJSON"></a>
+### func \(\*ManagedToolScheduleConfigParam\) [UnmarshalAPIJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+```go
+func (r *ManagedToolScheduleConfigParam) UnmarshalAPIJSON(data []byte) error
+```
+
+
+
+<a name="ManagedToolScheduleConfigParam.UnmarshalJSON"></a>
+### func \(\*ManagedToolScheduleConfigParam\) [UnmarshalJSON](<https://github.com/QoderAI/qoder-cloud-agents-sdk-go/blob/main/forward/configuration_types.go>)
+
+```go
+func (r *ManagedToolScheduleConfigParam) UnmarshalJSON(data []byte) error
 ```
 
 
@@ -14047,7 +14143,8 @@ type TemplateNewParams struct {
     A2A TemplateA2AConfigParam `json:"a2a,omitzero" api:"nullable"`
     // Maximum tool-call rounds per Turn; must be positive. Omit or pass null to use the platform default.
     MaxToolRounds param.Opt[int64] `json:"max_tool_rounds,omitzero" api:"nullable"`
-    // Replaces the complete managed tool list; use an empty list to disable all.
+    // Sets the complete enabled tool list and optional Schedule scope. An empty
+    // EnabledTools list disables all managed tools; omitted or null Schedule uses identity scope.
     ManagedToolConfig ManagedToolConfigParam `json:"managed_tool_config,omitzero" api:"nullable"`
     // Template name, 1-256 characters, unique per user.
     Name string `json:"name" api:"required"`
@@ -14220,7 +14317,9 @@ type TemplateUpdateParams struct {
     A2A TemplateA2AConfigParam `json:"a2a,omitzero" api:"nullable"`
     // Maximum tool-call rounds per Turn; must be positive. Omit to preserve the limit; pass null to clear it.
     MaxToolRounds param.Opt[int64] `json:"max_tool_rounds,omitzero" api:"nullable"`
-    // Replaces the complete managed tool list; use an empty list to disable all.
+    // Omit to preserve managed tool configuration. When supplied, include the complete
+    // EnabledTools list; an omitted or empty list disables all managed tools.
+    // Omit Schedule to preserve its scope; null Schedule restores identity scope.
     ManagedToolConfig ManagedToolConfigParam `json:"managed_tool_config,omitzero" api:"nullable"`
     // New Template name.
     Name param.Opt[string] `json:"name,omitzero"`
